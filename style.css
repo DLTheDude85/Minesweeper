@@ -1,0 +1,137 @@
+/* Minesweeper styles. Colours live in the :root variables. */
+
+/* Design tokens. --cell = size of one square: it shrinks so the board's columns fit the screen width (never below 18px or above 34px). */
+:root {
+  --bg: #0b1220;
+  --card: #131c31;
+  --line: #24304d;
+  --text: #e8eefc;
+  --muted: #93a0bd;
+  --accent: #4f8cff;
+  --good: #2ea44f;
+  --bad: #e5484d;
+  /* square size: fit the columns into the panel (page padding + panel padding + gaps), never below 18px or above 34px */
+  --cell: max(18px, min(34px, calc((min(100vw, 560px) - 58px - (var(--cols, 9) - 1) * 2px) / var(--cols, 9))));
+}
+/* Reset: padding/borders count inside element widths (easier sizing); hide the grey flash when tapping on iOS/Android. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Same colour as the page so overscroll / bounce areas on phones match. */
+html { background: var(--bg); }
+/* Page base: dark gradient background, safe-area padding for phone notches, and no double-tap zoom so taps act like game buttons. */
+body {
+  margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  padding: 18px 14px calc(26px + env(safe-area-inset-bottom));
+  min-height: 100vh; min-height: 100dvh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1b2a55 0%, transparent 60%),
+    linear-gradient(180deg, #0b1220, #0e1730);
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* Makes the HTML [hidden] attribute always win over display rules (used to show/hide overlays and buttons from JavaScript). */
+[hidden] { display: none !important; }
+/* Centred single-column layout. */
+.app { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* ---------- header / controls ---------- */
+header { text-align: center; }
+h1 {
+  margin: 0; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: .5px;
+  background: linear-gradient(90deg, #4f8cff, #5ee08a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+/* Segmented button group (like a radio toggle). aria-pressed="true" marks the chosen button. */
+.seg { display: flex; gap: 4px; padding: 4px; background: #0d1526; border-radius: 12px; border: 1px solid var(--line); width: min(100%, 420px); }
+.seg button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* ---------- HUD ---------- */
+/* Top bar: mine counter, the face button (new game) and the timer. */
+.hud { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(100%, 420px); }
+/* Red 7-segment-style number displays. */
+.led {
+  flex: 1; min-width: 0; text-align: center; padding: 6px 4px; border-radius: 10px;
+  background: #1a0b0e; border: 1px solid #3a1a20; color: #ff5a5f;
+  font: 800 1.9rem/1.1 ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: 3px;
+  text-shadow: 0 0 10px rgba(255,90,95,.55); font-variant-numeric: tabular-nums;
+}
+/* Round face button — click it to restart. */
+.face {
+  flex: none; width: 58px; height: 58px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--card); font-size: 1.9rem; line-height: 1; cursor: pointer; padding: 0;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+}
+.face:active { transform: scale(.94); }
+/* Message line under the HUD ('Good luck!', 'Boom!'…). */
+.status { min-height: 1.5em; font-weight: 700; text-align: center; color: #cdd7f1; padding: 0 6px; }
+.status.win { color: #5ee08a; } .status.lose { color: #ff7b80; }
+
+/* ---------- board ---------- */
+/* Card-style container. */
+.panel {
+  width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.panel h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.board-panel { padding: 12px; }
+/* If the board is ever wider than the screen it scrolls sideways inside its card instead of breaking the page. */
+.board-scroll { overflow-x: auto; display: block; }
+/* Grid of squares. --cols is set from JavaScript; touch-action: manipulation avoids double-tap zoom while tapping squares. */
+.board {
+  display: grid; grid-template-columns: repeat(var(--cols, 9), var(--cell)); grid-auto-rows: var(--cell);
+  gap: 2px; width: max-content; margin: 0 auto; touch-action: manipulation;
+}
+/* A closed square. State classes below: .open, .flag, .mine, .boom (the one you hit), .wrong (a bad flag), .n1–.n8 (number colours), .cur (keyboard cursor). */
+.cell {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 5px; cursor: pointer; font-weight: 800; font-size: calc(var(--cell) * .58); line-height: 1;
+  background: linear-gradient(180deg, #4a5c8f, #364673);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 rgba(0,0,0,.35);
+}
+@media (hover: hover) { .cell:not(.open):not(.mine):hover { background: linear-gradient(180deg, #5a6ea6, #42538a); } }
+.cell.open { background: #0d1526; box-shadow: inset 0 0 0 1px #1c2744; cursor: default; }
+.cell.flag { font-size: calc(var(--cell) * .54); }
+.cell.mine { background: #2a1417; box-shadow: inset 0 0 0 1px #5a232a; font-size: calc(var(--cell) * .52); cursor: default; }
+.cell.boom { background: #b3232b; box-shadow: 0 0 14px rgba(229,72,77,.8); }
+.cell.wrong { background: #2a1417; box-shadow: inset 0 0 0 1px #5a232a; font-size: calc(var(--cell) * .5); }
+.cell.n1 { color: #6db3f2; } .cell.n2 { color: #5ee08a; } .cell.n3 { color: #ff7b80; } .cell.n4 { color: #b79cff; }
+.cell.n5 { color: #ffb454; } .cell.n6 { color: #4fd1c5; } .cell.n7 { color: #e8eefc; } .cell.n8 { color: #93a0bd; }
+.kbd .cell.cur { outline: 3px solid #fff; outline-offset: -2px; z-index: 1; }
+
+/* ---------- buttons / scoreboard ---------- */
+/* Button row and shared button styles. */
+.btns { display: flex; gap: 8px; width: min(100%, 420px); }
+.btn {
+  flex: 1; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.btn.alt { background: transparent; color: var(--text); border-color: var(--line); }
+.btn.alt[aria-pressed="true"]#flagBtn { background: #3a2a06; border-color: #ffb454; color: #ffcf8a; }
+.btn.full { width: 100%; flex: none; }
+.btn:active { transform: scale(.97); }
+/* Scoreboard tiles. */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.stat { background: #0d1526; border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.stat b { display: block; font-size: 1.4rem; }
+.stat span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.hint-text { text-align: center; color: var(--muted); font-size: .8rem; line-height: 1.5; margin: 0; max-width: 460px; }
+.hint-text b { color: #cdd7f1; font-weight: 600; }
+
+/* ---------- "Back to games" link ----------
+   Sits at the very top of every game. The link target is set in index.html (look for class="back-link").
+   It is at least 44px tall so it is easy to tap on a phone. The nav max-width matches the game's own .app width so the button lines up with the content. */
+.back-nav { width: 100%; max-width: 560px; margin: 0 auto 6px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text);
+  font-weight: 600; font-size: .95rem; text-decoration: none;
+}
+.back-link:hover { border-color: var(--accent); }
+.back-link:active { transform: scale(.97); }
+.back-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
